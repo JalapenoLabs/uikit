@@ -41,7 +41,7 @@ permissions:
 jobs:
   release:
     name: Publish
-    runs-on: [ self-hosted, rocky9 ]
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4

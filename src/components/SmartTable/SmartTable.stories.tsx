@@ -252,7 +252,7 @@ export const WithRowActionsMenu: Story = {
 }
 
 // Rows coloured by their data: the Propulsion team in amber, a deeper shade on
-// hover. A plain class sets both colours; the cells paint them.
+// hover. A plain class sets both colours, and the row paints them.
 export const WithRowClasses: Story = {
   render: () => <>
     <style>{`

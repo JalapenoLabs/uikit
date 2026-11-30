@@ -173,10 +173,12 @@ made during the port:
   the row's.
 - Rows take classes from `getRowClassName`, chosen from their data, so a
   consumer can colour a whole row by its state: the class sets `--row-bg`,
-  with any selector, and `--jala-table-row-hover-bg` for a hover shade of its
-  own. The table never declares `--row-bg`. Only the cells paint, so a
-  translucent colour shows at the strength it was given, and hover and the
-  highlight paint over any row class.
+  with any selector, and `--jala-table-row-hover-bg` for its hover shade
+  (without it, hovering or dragging the row shows the table's hover). Only
+  the row paints, never its cells, so a translucent colour shows once, the
+  pinned actions column included. The `<table>` resets `--row-bg`, so a table
+  nested in a cell, or an app's own variable of that name, never reaches a
+  row. Hover and the highlight paint over any row class.
 - Column visibility, order, and widths persist in localStorage under
   `ids.tableLocalStorageId` and `persistence.stateVersion`.
   `persistence.defaultHiddenColumnIds` start hidden only while nothing is

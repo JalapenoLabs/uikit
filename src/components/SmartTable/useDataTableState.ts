@@ -198,22 +198,34 @@ export function useDataTableState(options: Options) {
     if (hasStoredColumnVisibility || defaultHiddenColumnIds.length === 0) {
       return
     }
+
+    // Claim the columns here, never inside the state updater: StrictMode calls
+    // an updater twice and keeps one result, so an updater that marks the ref
+    // finds every column already claimed on its second call and hides nothing.
+    const columnIdsToHide: string[] = []
+    for (const columnId of defaultHiddenColumnIds) {
+      if (!managedColumnIds.includes(columnId)) {
+        continue
+      }
+      if (autoProcessedDefaultHiddenColumnIds.current.has(columnId)) {
+        continue
+      }
+      autoProcessedDefaultHiddenColumnIds.current.add(columnId)
+      columnIdsToHide.push(columnId)
+    }
+    if (!columnIdsToHide.length) {
+      return
+    }
+
     setColumnVisibility((current) => {
-      let changed = false
       const next = { ...current }
-      defaultHiddenColumnIds.forEach((columnId) => {
-        if (!managedColumnIds.includes(columnId)) {
-          return
-        }
-        if (autoProcessedDefaultHiddenColumnIds.current.has(columnId)) {
-          return
-        }
-        autoProcessedDefaultHiddenColumnIds.current.add(columnId)
+      let changed = false
+      for (const columnId of columnIdsToHide) {
         if (next[columnId] === undefined) {
           next[columnId] = false
           changed = true
         }
-      })
+      }
       return changed
         ? next
         : current

@@ -1,16 +1,18 @@
 // Copyright © 2026 Jalapeno Labs
 
+import type { SmartTableProps } from './SmartTable'
 import type { RowSelectionState } from '@tanstack/react-table'
 
 // Core
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 
 // User interface
 import { SmartTable } from './SmartTable'
 import { createManagedColumns } from './createManagedColumns'
+import { smartTableCss } from './tableStyles'
 
 type Person = {
   id: string
@@ -52,6 +54,7 @@ type HarnessProps = {
   data?: Person[]
   enableSelection?: boolean
   pagination?: { show: boolean, initialPageSize?: number }
+  persistence?: SmartTableProps<Person>['persistence']
 }
 
 function SmartTableHarness(props: HarnessProps) {
@@ -69,6 +72,7 @@ function SmartTableHarness(props: HarnessProps) {
     rowSelection={props.enableSelection ? rowSelection : undefined}
     onRowSelectionChange={props.enableSelection ? setRowSelection : undefined}
     pagination={props.pagination}
+    persistence={props.persistence}
   />
 }
 
@@ -214,5 +218,144 @@ describe('SmartTable', () => {
 
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('missing controlled selection props'))
     warnSpy.mockRestore()
+  })
+})
+
+describe('SmartTable default-hidden columns', () => {
+  // The apps that use the kit render under StrictMode, which calls every state
+  // updater twice; the default-hidden columns must survive that.
+  function renderStrict(props: HarnessProps) {
+    return render(
+      <StrictMode>
+        <SmartTableHarness {...props} />
+      </StrictMode>,
+    )
+  }
+
+  it('starts them hidden on a first visit', () => {
+    renderStrict({ ids: buildIds(), persistence: { defaultHiddenColumnIds: [ 'role' ]}})
+
+    const table = screen.getByRole('table', { name: 'People' })
+    expect(within(table).getByText('Name')).toBeInTheDocument()
+    expect(within(table).queryByText('Role')).not.toBeInTheDocument()
+    expect(within(table).queryByText('Engineer')).not.toBeInTheDocument()
+  })
+
+  it('keeps one the person showed again on their next visit', async () => {
+    const ids = buildIds()
+    const persistence = { defaultHiddenColumnIds: [ 'role' ]}
+    const firstVisit = renderStrict({ ids, persistence })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
+    const popover = screen.getByRole('dialog', { name: 'Columns' })
+    await userEvent.click(within(popover).getByRole('checkbox', { name: 'Role' }))
+    expect(within(screen.getByRole('table', { name: 'People' })).getByText('Engineer')).toBeInTheDocument()
+    firstVisit.unmount()
+
+    renderStrict({ ids, persistence })
+    expect(within(screen.getByRole('table', { name: 'People' })).getByText('Engineer')).toBeInTheDocument()
+  })
+})
+
+describe('SmartTable row classes', () => {
+  const ACTIVE_BG = 'rgba(244, 244, 245, 0.6)'
+  const CLEAR = [ '', 'transparent', 'rgba(0, 0, 0, 0)' ]
+  let appStyle: HTMLStyleElement | null = null
+
+  type Options = {
+    appCss?: string
+    highlightedRowId?: string | null
+    wrapperClassName?: string
+  }
+
+  // Renders the table under an app stylesheet in <head>, where an app's own
+  // CSS sits, ahead of the table's inline sheet; Grace Hopper's row is marked.
+  function renderWithAppCss(options: Options) {
+    appStyle = document.createElement('style')
+    appStyle.textContent = options.appCss ?? ''
+    document.head.appendChild(appStyle)
+
+    render(
+      <div className={options.wrapperClassName}>
+        <SmartTable
+          ids={buildIds()}
+          tableAriaLabel='People'
+          data={people}
+          managedColumns={columns}
+          getRowId={(row) => row.id}
+          enableRowHighlight
+          highlightedRowId={options.highlightedRowId ?? null}
+          getRowClassName={(row) => row.original.role === 'Admiral'
+            ? 'is-admiral'
+            : undefined}
+        />
+      </div>,
+    )
+
+    const table = screen.getByRole('table', { name: 'People' })
+    const markedCell = within(table).getByText('Grace Hopper').closest('td')!
+    const plainCell = within(table).getByText('Ada Lovelace').closest('td')!
+    return { markedCell, markedRow: markedCell.closest('tr')!, plainRow: plainCell.closest('tr')! }
+  }
+
+  function backgroundOf(element: Element) {
+    return getComputedStyle(element).backgroundColor
+  }
+
+  afterEach(() => {
+    appStyle?.remove()
+    appStyle = null
+  })
+
+  it('adds the classes getRowClassName returns to that row alone', () => {
+    const { markedRow, plainRow } = renderWithAppCss({})
+
+    expect(markedRow).toHaveClass('jala-table-row', 'is-admiral')
+    expect(plainRow).not.toHaveClass('is-admiral')
+  })
+
+  it('colours a row from a plain class that sets --row-bg, painted once, by the row', () => {
+    const { markedCell, markedRow, plainRow } = renderWithAppCss({ appCss: '.is-admiral { --row-bg: red; }' })
+
+    expect(backgroundOf(markedRow)).toBe('red')
+    expect(CLEAR).toContain(backgroundOf(markedCell))
+    expect(CLEAR).toContain(backgroundOf(plainRow))
+  })
+
+  it('shows the highlight over a row class of any strength', () => {
+    const { markedRow } = renderWithAppCss({
+      appCss: 'html .jala-table-row.is-admiral { --row-bg: red; }',
+      highlightedRowId: '2',
+    })
+
+    expect(backgroundOf(markedRow)).toBe(ACTIVE_BG)
+  })
+
+  it('lets a row class set the colour a state paints on that row alone', () => {
+    const { markedRow, plainRow } = renderWithAppCss({
+      appCss: '.is-admiral { --row-bg: red; --jala-table-row-active-bg: darkred; }',
+      highlightedRowId: '2',
+    })
+
+    expect(backgroundOf(markedRow)).toBe('darkred')
+    expect(CLEAR).toContain(backgroundOf(plainRow))
+  })
+
+  it('hovers a row in the hover colour it resolves on that row, so a row class can set its own', () => {
+    // happy-dom never applies :hover, so this reads the rule a browser applies.
+    // A row class that sets --jala-table-row-hover-bg changes what it resolves
+    // to on that row alone, as the test above shows for the highlight's token.
+    const hoverRule = smartTableCss.match(/\.jala-table-row:hover \{([^}]*)\}/)?.[1] ?? ''
+
+    expect(hoverRule).toMatch(/--jala-table-row-state-bg:\s*var\(--jala-table-row-hover-bg\)/)
+  })
+
+  it('keeps an app\'s own --row-bg from colouring the table\'s rows', () => {
+    const { plainRow } = renderWithAppCss({
+      appCss: '.app-panel { --row-bg: green; }',
+      wrapperClassName: 'app-panel',
+    })
+
+    expect(CLEAR).toContain(backgroundOf(plainRow))
   })
 })

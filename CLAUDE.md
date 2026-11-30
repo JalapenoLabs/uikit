@@ -171,6 +171,19 @@ made during the port:
   click on one waits `DOUBLE_CLICK_WINDOW_MS` so the double-click can win.
 - Clicks on links, buttons, and form fields inside a row are their own, never
   the row's.
+- Rows take classes from `getRowClassName`, chosen from their data, so a
+  consumer can colour a whole row by its state: the class sets `--row-bg`,
+  with any selector, and `--jala-table-row-hover-bg` for its hover shade
+  (without it, hovering or dragging the row shows the table's hover). Only
+  the row paints, never its cells, so a translucent colour shows once, the
+  pinned actions column included. The `<table>` resets `--row-bg`, so a table
+  nested in a cell, or an app's own variable of that name, never reaches a
+  row. Hover and the highlight paint over any row class.
+- Column visibility, order, and widths persist in localStorage under
+  `ids.tableLocalStorageId` and `persistence.stateVersion`.
+  `persistence.defaultHiddenColumnIds` start hidden only while nothing is
+  stored, once per column, so a column the person shows again stays shown.
+  Every state updater stays pure: StrictMode calls each one twice.
 - Controls (search, filters, Columns, export) render in one of three places:
   `controls.container` (a portal target such as a page titlebar; the table
   keeps their state, and nothing renders while it is null), the table's own

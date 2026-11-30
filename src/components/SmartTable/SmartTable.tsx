@@ -154,6 +154,11 @@ export type SmartTableProps<TData extends RowData> = {
   renderRowActions?: (row: Row<TData>) => ReactNode
   rowActions?: DataTableAction<TData>[]
   rowActionsLayout?: DataTableRowActionsLayout
+  // Classes added to one row's <tr>, chosen from its data (a failed row in
+  // red). To colour the row, set `--row-bg` in the class, with any selector,
+  // and `--jala-table-row-hover-bg` for its hover shade; without that,
+  // hovering or dragging the row shows the table's own hover colour.
+  getRowClassName?: (row: Row<TData>) => string | undefined
   cellLineClamp?: number | false
   cellOverflow?: DataTableCellOverflow
   search?: SmartTableSearch
@@ -283,6 +288,7 @@ export function SmartTable<TData extends RowData>(props: SmartTableProps<TData>)
     renderRowActions,
     rowActions,
     rowActionsLayout,
+    getRowClassName,
     cellLineClamp,
     cellOverflow,
   } = props
@@ -660,6 +666,7 @@ export function SmartTable<TData extends RowData>(props: SmartTableProps<TData>)
         renderRowActions={renderRowActions}
         rowActions={rowActions}
         rowActionsLayout={rowActionsLayout}
+        getRowClassName={getRowClassName}
         cellLineClamp={cellLineClamp}
         cellOverflow={cellOverflow}
         onFilteredRowCountChange={setFilteredRowCount}

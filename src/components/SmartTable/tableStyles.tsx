@@ -166,18 +166,23 @@ export const smartTableCss = `
 
 /* --------------------------------- Rows ---------------------------------- */
 
+/* A row's colour is painted by its cells alone, so a translucent colour shows
+   at the strength it was given. \`--row-bg\` belongs to the consumer (set by a
+   class from \`getRowClassName\`) and no rule here declares it, so a class of
+   any strength sets it. Each row resolves its own state colour from it, which
+   hover and the highlight replace, so they show over any row class, and a
+   table inside a cell never inherits its row's state. A row class sets
+   \`--jala-table-row-hover-bg\` for a hover shade of its own. */
 .jala-table-row {
   position: relative;
   z-index: 0;
   overflow: visible;
-  --row-bg: transparent;
-  background-color: var(--row-bg);
-  transition: background-color 150ms ease;
+  --jala-table-row-state-bg: var(--row-bg, transparent);
 }
 
 .jala-table-row:hover {
   z-index: 11;
-  --row-bg: var(--jala-table-row-hover-bg);
+  --jala-table-row-state-bg: var(--jala-table-row-hover-bg);
 }
 
 .jala-table-row:hover .jala-table-actions-tray {
@@ -185,15 +190,19 @@ export const smartTableCss = `
   pointer-events: auto;
 }
 
+.jala-table-row > td {
+  background-color: var(--jala-table-row-state-bg);
+  transition: background-color 150ms ease;
+}
+
 .jala-table-row td:not(.jala-table-actions-cell) {
   position: relative;
   z-index: 0;
-  background-color: var(--row-bg);
 }
 
 .jala-table-row--active,
 .jala-table-row--active:hover {
-  --row-bg: var(--jala-table-row-active-bg);
+  --jala-table-row-state-bg: var(--jala-table-row-active-bg);
 }
 
 .jala-table-row--dragging {

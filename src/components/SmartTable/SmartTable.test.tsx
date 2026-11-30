@@ -4,7 +4,7 @@ import type { SmartTableProps } from './SmartTable'
 import type { RowSelectionState } from '@tanstack/react-table'
 
 // Core
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { StrictMode, useState } from 'react'
@@ -259,10 +259,26 @@ describe('SmartTable default-hidden columns', () => {
 })
 
 describe('SmartTable row classes', () => {
-  it('adds the classes getRowClassName returns to that row alone', () => {
+  const ACTIVE_BG = 'rgba(244, 244, 245, 0.6)'
+  const CLEAR = [ '', 'transparent', 'rgba(0, 0, 0, 0)' ]
+  let consumerStyle: HTMLStyleElement | null = null
+
+  // Renders the table under an app stylesheet in <head>, where an app's own
+  // CSS sits, ahead of the table's inline sheet; Grace Hopper's row is marked.
+  function renderWithAppCss(appCss: string, highlightedRowId: string | null = null) {
+    consumerStyle = document.createElement('style')
+    consumerStyle.textContent = appCss
+    document.head.appendChild(consumerStyle)
+
     render(
-      <SmartTableHarness
+      <SmartTable
         ids={buildIds()}
+        tableAriaLabel='People'
+        data={people}
+        managedColumns={columns}
+        getRowId={(row) => row.id}
+        enableRowHighlight
+        highlightedRowId={highlightedRowId}
         getRowClassName={(row) => row.original.role === 'Admiral'
           ? 'is-admiral'
           : undefined}
@@ -270,7 +286,42 @@ describe('SmartTable row classes', () => {
     )
 
     const table = screen.getByRole('table', { name: 'People' })
-    expect(within(table).getByText('Grace Hopper').closest('tr')).toHaveClass('jala-table-row', 'is-admiral')
-    expect(within(table).getByText('Ada Lovelace').closest('tr')).not.toHaveClass('is-admiral')
+    const markedCell = within(table).getByText('Grace Hopper').closest('td')!
+    const plainCell = within(table).getByText('Ada Lovelace').closest('td')!
+    return { markedCell, plainCell, markedRow: markedCell.closest('tr')! }
+  }
+
+  afterEach(() => {
+    consumerStyle?.remove()
+    consumerStyle = null
+  })
+
+  it('adds the classes getRowClassName returns to that row alone', () => {
+    const { markedRow, plainCell } = renderWithAppCss('')
+
+    expect(markedRow).toHaveClass('jala-table-row', 'is-admiral')
+    expect(plainCell.closest('tr')).not.toHaveClass('is-admiral')
+  })
+
+  it('colours a row from a plain class that sets --row-bg, painted once by its cells', () => {
+    const { markedCell, markedRow, plainCell } = renderWithAppCss('.is-admiral { --row-bg: red; }')
+
+    expect(getComputedStyle(markedCell).backgroundColor).toBe('red')
+    expect(CLEAR).toContain(getComputedStyle(markedRow).backgroundColor)
+    expect(CLEAR).toContain(getComputedStyle(plainCell).backgroundColor)
+  })
+
+  it('shows the highlight over a row class of any strength', () => {
+    const { markedCell } = renderWithAppCss('html .jala-table-row.is-admiral { --row-bg: red; }', '2')
+
+    expect(getComputedStyle(markedCell).backgroundColor).toBe(ACTIVE_BG)
+  })
+
+  it('lets a row class set the colour a state paints for that row alone', () => {
+    // Hover can't run in happy-dom; the highlight takes the same path as a
+    // class's own --jala-table-row-hover-bg, so it stands in for it.
+    const { markedCell } = renderWithAppCss('.is-admiral { --row-bg: red; --jala-table-row-active-bg: darkred; }', '2')
+
+    expect(getComputedStyle(markedCell).backgroundColor).toBe('darkred')
   })
 })

@@ -251,13 +251,15 @@ export const WithRowActionsMenu: Story = {
   render: () => <SmartTableStory rowActions={storyRowActions} rowActionsLayout='menu' />,
 }
 
-// Rows coloured by their data: the Propulsion team in amber. The class sets
-// `--row-bg`, which the row and its cells paint, with a deeper shade on hover.
+// Rows coloured by their data: the Propulsion team in amber, a deeper shade on
+// hover. A plain class sets both colours; the cells paint them.
 export const WithRowClasses: Story = {
   render: () => <>
     <style>{`
-      .jala-table-row.story-row--propulsion { --row-bg: rgba(245, 158, 11, 0.12); }
-      .jala-table-row.story-row--propulsion:hover { --row-bg: rgba(245, 158, 11, 0.24); }
+      .story-row--propulsion {
+        --row-bg: rgba(245, 158, 11, 0.12);
+        --jala-table-row-hover-bg: rgba(245, 158, 11, 0.24);
+      }
     `}</style>
     <SmartTableStory
       getRowClassName={(row) => row.original.team === 'Propulsion'

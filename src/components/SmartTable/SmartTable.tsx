@@ -155,8 +155,8 @@ export type SmartTableProps<TData extends RowData> = {
   rowActions?: DataTableAction<TData>[]
   rowActionsLayout?: DataTableRowActionsLayout
   // Classes added to one row's <tr>, chosen from its data (a failed row in
-  // red). To colour a row, set `--row-bg` in the class: the row and each of
-  // its cells paint it, and hover swaps it unless the class sets its own.
+  // red). To colour the row, set `--row-bg` in the class, with any selector;
+  // set `--jala-table-row-hover-bg` there too for a hover shade of its own.
   getRowClassName?: (row: Row<TData>) => string | undefined
   cellLineClamp?: number | false
   cellOverflow?: DataTableCellOverflow

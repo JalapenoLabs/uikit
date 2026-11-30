@@ -172,9 +172,11 @@ made during the port:
 - Clicks on links, buttons, and form fields inside a row are their own, never
   the row's.
 - Rows take classes from `getRowClassName`, chosen from their data, so a
-  consumer can colour a whole row by its state. A row's colour is the
-  `--row-bg` variable, painted by the row and again by each of its cells;
-  hover and the highlight swap it.
+  consumer can colour a whole row by its state: the class sets `--row-bg`,
+  with any selector, and `--jala-table-row-hover-bg` for a hover shade of its
+  own. The table never declares `--row-bg`. Only the cells paint, so a
+  translucent colour shows at the strength it was given, and hover and the
+  highlight paint over any row class.
 - Column visibility, order, and widths persist in localStorage under
   `ids.tableLocalStorageId` and `persistence.stateVersion`.
   `persistence.defaultHiddenColumnIds` start hidden only while nothing is

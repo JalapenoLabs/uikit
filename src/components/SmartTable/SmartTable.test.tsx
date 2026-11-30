@@ -1,12 +1,13 @@
 // Copyright © 2026 Jalapeno Labs
 
+import type { SmartTableProps } from './SmartTable'
 import type { RowSelectionState } from '@tanstack/react-table'
 
 // Core
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 
 // User interface
 import { SmartTable } from './SmartTable'
@@ -52,6 +53,8 @@ type HarnessProps = {
   data?: Person[]
   enableSelection?: boolean
   pagination?: { show: boolean, initialPageSize?: number }
+  persistence?: SmartTableProps<Person>['persistence']
+  getRowClassName?: SmartTableProps<Person>['getRowClassName']
 }
 
 function SmartTableHarness(props: HarnessProps) {
@@ -69,6 +72,8 @@ function SmartTableHarness(props: HarnessProps) {
     rowSelection={props.enableSelection ? rowSelection : undefined}
     onRowSelectionChange={props.enableSelection ? setRowSelection : undefined}
     pagination={props.pagination}
+    persistence={props.persistence}
+    getRowClassName={props.getRowClassName}
   />
 }
 
@@ -214,5 +219,58 @@ describe('SmartTable', () => {
 
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('missing controlled selection props'))
     warnSpy.mockRestore()
+  })
+})
+
+describe('SmartTable default-hidden columns', () => {
+  // The apps that use the kit render under StrictMode, which calls every state
+  // updater twice; the default-hidden columns must survive that.
+  function renderStrict(props: HarnessProps) {
+    return render(
+      <StrictMode>
+        <SmartTableHarness {...props} />
+      </StrictMode>,
+    )
+  }
+
+  it('starts them hidden on a first visit', () => {
+    renderStrict({ ids: buildIds(), persistence: { defaultHiddenColumnIds: [ 'role' ]}})
+
+    const table = screen.getByRole('table', { name: 'People' })
+    expect(within(table).getByText('Name')).toBeInTheDocument()
+    expect(within(table).queryByText('Role')).not.toBeInTheDocument()
+    expect(within(table).queryByText('Engineer')).not.toBeInTheDocument()
+  })
+
+  it('keeps one the person showed again on their next visit', async () => {
+    const ids = buildIds()
+    const persistence = { defaultHiddenColumnIds: [ 'role' ]}
+    const firstVisit = renderStrict({ ids, persistence })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
+    const popover = screen.getByRole('dialog', { name: 'Columns' })
+    await userEvent.click(within(popover).getByRole('checkbox', { name: 'Role' }))
+    expect(within(screen.getByRole('table', { name: 'People' })).getByText('Engineer')).toBeInTheDocument()
+    firstVisit.unmount()
+
+    renderStrict({ ids, persistence })
+    expect(within(screen.getByRole('table', { name: 'People' })).getByText('Engineer')).toBeInTheDocument()
+  })
+})
+
+describe('SmartTable row classes', () => {
+  it('adds the classes getRowClassName returns to that row alone', () => {
+    render(
+      <SmartTableHarness
+        ids={buildIds()}
+        getRowClassName={(row) => row.original.role === 'Admiral'
+          ? 'is-admiral'
+          : undefined}
+      />,
+    )
+
+    const table = screen.getByRole('table', { name: 'People' })
+    expect(within(table).getByText('Grace Hopper').closest('tr')).toHaveClass('jala-table-row', 'is-admiral')
+    expect(within(table).getByText('Ada Lovelace').closest('tr')).not.toHaveClass('is-admiral')
   })
 })

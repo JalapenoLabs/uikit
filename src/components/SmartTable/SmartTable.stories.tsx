@@ -251,6 +251,34 @@ export const WithRowActionsMenu: Story = {
   render: () => <SmartTableStory rowActions={storyRowActions} rowActionsLayout='menu' />,
 }
 
+// Rows coloured by their data: the Propulsion team in amber. The class sets
+// `--row-bg`, which the row and its cells paint, with a deeper shade on hover.
+export const WithRowClasses: Story = {
+  render: () => <>
+    <style>{`
+      .jala-table-row.story-row--propulsion { --row-bg: rgba(245, 158, 11, 0.12); }
+      .jala-table-row.story-row--propulsion:hover { --row-bg: rgba(245, 158, 11, 0.24); }
+    `}</style>
+    <SmartTableStory
+      getRowClassName={(row) => row.original.team === 'Propulsion'
+        ? 'story-row--propulsion'
+        : undefined}
+    />
+  </>,
+}
+
+// Team and Date joined start hidden on a first visit. Columns shows them
+// again, and the table remembers that choice from then on.
+export const WithDefaultHiddenColumns: Story = {
+  render: () => <SmartTableStory
+    ids={{
+      tableElementId: 'story-default-hidden-table',
+      tableLocalStorageId: 'story-default-hidden-table',
+    }}
+    persistence={{ defaultHiddenColumnIds: [ 'team', 'joined' ]}}
+  />,
+}
+
 export const WithRowReorder: Story = {
   render: function WithRowReorderStory() {
     const [ rows, setRows ] = useState(people)

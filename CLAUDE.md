@@ -171,6 +171,15 @@ made during the port:
   click on one waits `DOUBLE_CLICK_WINDOW_MS` so the double-click can win.
 - Clicks on links, buttons, and form fields inside a row are their own, never
   the row's.
+- Rows take classes from `getRowClassName`, chosen from their data, so a
+  consumer can colour a whole row by its state. A row's colour is the
+  `--row-bg` variable, painted by the row and again by each of its cells;
+  hover and the highlight swap it.
+- Column visibility, order, and widths persist in localStorage under
+  `ids.tableLocalStorageId` and `persistence.stateVersion`.
+  `persistence.defaultHiddenColumnIds` start hidden only while nothing is
+  stored, once per column, so a column the person shows again stays shown.
+  Every state updater stays pure: StrictMode calls each one twice.
 - Controls (search, filters, Columns, export) render in one of three places:
   `controls.container` (a portal target such as a page titlebar; the table
   keeps their state, and nothing renders while it is null), the table's own
